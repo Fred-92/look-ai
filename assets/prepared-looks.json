@@ -1,0 +1,44 @@
+[
+  {
+    "id": "korean-winter",
+    "modelId": "default",
+    "ids": [
+      "kr-mahagrid-3910",
+      "kr-mahagrid-5874",
+      "kr-mahagrid-4957",
+      "kr-akiii-1154699"
+    ],
+    "image": "/assets/look-korean-winter-v2.png",
+    "label": "블랙 다운 · 소프트 레이어",
+    "generatedAt": "2026-12-08",
+    "type": "prepared-ai-illustration"
+  },
+  {
+    "id": "korean-grey",
+    "modelId": "ai-female",
+    "ids": [
+      "kr-mahagrid-3909",
+      "kr-mahagrid-5873",
+      "kr-mahagrid-5849",
+      "kr-akiii-1154184"
+    ],
+    "image": "/assets/look-korean-grey.png",
+    "label": "그레이 오프듀티",
+    "generatedAt": "2026-12-08",
+    "type": "prepared-ai-illustration"
+  },
+  {
+    "id": "archive-korean-winter",
+    "modelId": "default",
+    "ids": [
+      "kr-mahagrid-3910",
+      "kr-mahagrid-5874",
+      "kr-mmlg-10791",
+      "kr-akiii-1154699"
+    ],
+    "image": "/assets/look-korean-winter.png",
+    "label": "국내 브랜드 · 겨울 캐주얼",
+    "generatedAt": "2026-12-01",
+    "type": "prepared-ai-illustration"
+  }
+]

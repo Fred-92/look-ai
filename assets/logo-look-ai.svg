@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 258 66" fill="none" role="img" aria-labelledby="lookai-title">
+  <title id="lookai-title">LOOK aɪ — 룩아이</title>
+  <g stroke="currentColor" stroke-width="8.5" stroke-linecap="square" stroke-linejoin="round">
+    <path d="M9 13v39h25"/>
+    <rect x="47" y="12" width="31" height="41" rx="15.5"/>
+    <rect x="89" y="12" width="31" height="41" rx="15.5"/>
+    <path d="M136 12v41m27-41-25 24 26 17"/>
+  </g>
+  <path d="M73 32.5h21" stroke="currentColor" stroke-width="3"/>
+  <circle cx="63" cy="33" r="3" fill="currentColor"/>
+  <circle cx="104" cy="33" r="3" fill="currentColor"/>
+  <g >
+    <rect x="178" y="9" width="73" height="48" rx="16" fill="none"/>
+    <path d="M192 24c4-5 15-5 19 1v21m0-11c-3-8-20-6-20 3 0 9 15 11 20 1" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M224 24h12m-6-1v22m-6 1h12" stroke="currentColor" stroke-width="4" stroke-linecap="square"/>
+  </g>
+</svg>

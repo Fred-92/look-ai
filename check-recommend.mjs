@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {eligibleItems,budgetOutfit,outfitSignature} from './src/catalog.js';
+import {categoryFor} from './src/korean-catalog.js';
+import {handleRecommendation,validateSelection} from './worker/recommend.js';
+assert.equal(categoryFor('[Mmlg] WOODLAND TRAIL HOOD DOWN (GREY)','mmlg'),'outer');
+const products=JSON.parse(fs.readFileSync('assets/catalog-snapshot.json')).products;
+const context={budget:500000,scope:'shop',size:'all',shoeSize:'all',brand:'all',gender:'all',temp:8,feelsLike:5,humidity:55,occasion:'daily',mood:'minimal',season:'winter',layering:'on'};
+const recent=[];for(let n=0;n<16;n++){const look=budgetOutfit(products,{...context,recentOutfits:recent},n+1);assert(look.total<=context.budget);assert(!recent.some(ids=>outfitSignature(ids)===outfitSignature(look.ids)));recent.push(look.ids);}
+assert.equal(new Set(recent.map(outfitSignature)).size,16);
+assert(recent.slice(1).some((ids,n)=>ids.filter(id=>!recent[n].includes(id)).length>=2));
+const pool=eligibleItems(products,context),baseline=budgetOutfit(products,context),valid={ids:baseline.ids,title:'겨울의 편안한 조합',reason:'보온을 고려한 아우터에 편한 하의를 골랐어요.',warnings:[]};
+assert(validateSelection(valid,pool,context,baseline).total<=context.budget);
+assert.throws(()=>validateSelection({...valid,ids:['imaginary-product']},pool,context,baseline));
+assert.throws(()=>validateSelection(valid,pool,{...context,budget:1},baseline));
+assert.throws(()=>validateSelection(valid,pool,{...context,recentOutfits:[valid.ids]},baseline));
+const another=pool.find(i=>!valid.ids.includes(i.id));assert.throws(()=>validateSelection(valid,pool,context,{...baseline,lockedIds:[another.id]}));
+const request=(body,owner='recommend-test-owner',origin='https://wearly.example')=>new Request('https://wearly.example/api/recommend',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin,'oai-authenticated-user-id':owner},body:JSON.stringify(body)});
+const body={requestId:'recommend-test-123',context,brief:'발표 후 친구들과 산책해요.',owned:[]},env={OPENAI_API_KEY:'fake-test-key'};let calls=0,captured;
+const provider=async(url,options)=>{calls++;assert.equal(url,'https://api.openai.com/v1/responses');captured=JSON.parse(options.body);return new Response(JSON.stringify({status:'completed',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({...valid,ids:budgetOutfit(products.filter(i=>captured.text.format.schema.properties.ids.items.enum.includes(i.id)),context).ids})}]}]}));};
+assert.equal((await handleRecommendation(request(body),{},products,provider)).status,503);assert.equal(calls,0);
+assert.equal((await handleRecommendation(request(body,'other','https://evil.invalid'),env,products,provider)).status,403);
+const answer=await handleRecommendation(request(body),env,products,provider);assert.equal(answer.status,200);assert.equal((await answer.json()).provider,'OpenAI');assert.equal(captured.store,false);assert.equal(captured.text.format.type,'json_schema');assert(captured.text.format.schema.properties.ids.items.enum.every(id=>pool.some(i=>i.id===id)));
+assert.equal((await handleRecommendation(request(body),env,products,provider)).status,200);assert.equal(calls,1);
+const invalid=await handleRecommendation(request(body,'invalid-test-owner'),env,products,async()=>new Response(JSON.stringify({output:[{content:[{type:'output_text',text:JSON.stringify({...valid,ids:['invented']})}]}]})));assert.equal(invalid.status,422);
+const unauth=await handleRecommendation(request(body,'unauth-test-owner'),env,products,async()=>new Response('do not leak this upstream error',{status:401}));assert.equal(unauth.status,502);assert(!(await unauth.text()).includes('do not leak'));
+console.log('PASS: 16 distinct budget-safe outfits, multiple-item changes, grounded AI selection, stock/size pool, budget/lock/repetition checks, structured Responses payload, honest missing-key state and no secret/error leakage');

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {officialSource,handleProductImport} from './worker/product-import.js';
+assert.equal(officialSource('https://m.mahagrid.com/product/a/123/?product_no=123&utm_source=test').url,'https://www.mahagrid.com/product/detail.html?product_no=123');
+assert.equal(officialSource('https://www.akiii.co.kr/shop/shopdetail.html?branduid=123').store,'akiii');
+for(const link of ['http://127.0.0.1/?product_no=1','https://www.mahagrid.com.evil.invalid/?product_no=1','https://evil@www.mahagrid.com/?product_no=1','https://www.mahagrid.com:444/?product_no=1','file:///etc/passwd','https://www.87mm.co.kr/product/'])assert.throws(()=>officialSource(link));
+const schema={'@type':'ProductGroup',name:'TEST KNIT BLACK',hasVariant:[{sku:'a',size:'M',color:'BLACK',image:['https://www.mahagrid.com/front.png','https://www.mahagrid.com/back.png','https://evil.invalid/blocked.png'],offers:{price:39000,availability:'https://schema.org/InStock'}}]};
+const html='<script type="application/ld+json">'+JSON.stringify(schema)+'</script>';
+const request=(url='https://www.mahagrid.com/product/detail.html?product_no=123',origin='https://wearly.example')=>new Request('https://wearly.example/api/product-import',{method:'POST',headers:{'Content-Type':'application/json',Origin:origin},body:JSON.stringify({url})});
+let calls=[];
+const fetcher=async(url,options)=>{calls.push(url);assert.equal(options.redirect,'error');return new Response(url.includes('detail.html')?html:Uint8Array.from([137,80,78,71,13,10,26,10,1,2,3,4]),{headers:{'Content-Type':url.includes('detail.html')?'text/html':'image/png'}})};
+assert.equal((await handleProductImport(request('https://evil.invalid'),fetcher)).status,400);assert.equal((await handleProductImport(request(undefined,'https://evil.invalid'),fetcher)).status,403);assert.equal(calls.length,0);
+const response=await handleProductImport(request(),fetcher),data=await response.json();assert.equal(response.status,200);assert.equal(data.photoCount,2);assert.equal(data.skippedPhotos,1);assert(data.item.photos.every(p=>p.src.startsWith('data:image/png;base64,')));assert.equal(data.item.category,'top');assert.equal(data.item.productUrl,'https://www.mahagrid.com/product/detail.html?product_no=123');assert.equal(calls.length,3);assert(!calls.some(url=>url.includes('evil')));
+const partial=await handleProductImport(request(),async(url,options)=>{if(url.includes('back.png'))throw Error('private failure');return fetcher(url,options)});assert.equal((await partial.json()).photoCount,1);
+const noPhotos=await handleProductImport(request(),async(url)=>new Response(url.includes('detail.html')?html:'not an image',{headers:{'Content-Type':'text/html'}}));assert.equal(noPhotos.status,422);
+const oversized=await handleProductImport(request(),async()=>new Response('x',{headers:{'Content-Length':'9000000'}}));assert.equal(oversized.status,400);
+console.log('PASS: canonical domestic product URLs, multiple inline detail photos, partial-photo recovery, strict host/redirect/body/image limits, same-origin checks and arbitrary URL rejection');

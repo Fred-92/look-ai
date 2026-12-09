@@ -1,0 +1,1 @@
+export function matchedLook(looks,items,modelId){if(!items.length)return null;const signature=items.map(i=>i.id).sort().join('|');return looks.find(l=>l.modelId===modelId&&l.ids.length===items.length&&[...l.ids].sort().join('|')===signature)||null}

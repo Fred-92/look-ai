@@ -1,0 +1,10 @@
+node_modules/
+dist/
+outputs/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.openai/
+.impeccable/config.local.json
